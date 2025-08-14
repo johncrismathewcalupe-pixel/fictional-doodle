@@ -1,0 +1,72 @@
+-- All-in-one avatar ground glow with GUI toggle
+-- Put this LocalScript in StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- // Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "GlowToggleGui"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local EyeButton = Instance.new("TextButton")
+EyeButton.Size = UDim2.new(0, 80, 0, 40)
+EyeButton.Position = UDim2.new(0.05, 0, 0.85, 0) -- bottom left
+EyeButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+EyeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+EyeButton.Font = Enum.Font.SourceSansBold
+EyeButton.TextSize = 20
+EyeButton.Text = "👁"
+EyeButton.Parent = ScreenGui
+EyeButton.BackgroundTransparency = 0.2
+EyeButton.AutoButtonColor = true
+EyeButton.ZIndex = 5
+EyeButton.BorderSizePixel = 0
+EyeButton.TextScaled = true
+EyeButton.TextStrokeTransparency = 0.3
+EyeButton.TextStrokeColor3 = Color3.fromRGB(255, 200, 200)
+
+-- // Create glow disc
+local disc = Instance.new("Part")
+disc.Shape = Enum.PartType.Cylinder
+disc.Size = Vector3.new(0.2, 6, 6) -- height, diameter, diameter
+disc.Anchored = true
+disc.CanCollide = false
+disc.Material = Enum.Material.Neon
+disc.Color = Color3.fromRGB(255, 50, 50)
+disc.Parent = workspace
+disc.Transparency = 0.2
+
+-- Rotate flat
+disc.Orientation = Vector3.new(90, 0, 0)
+
+-- Toggle state
+local glowEnabled = true
+
+EyeButton.MouseButton1Click:Connect(function()
+	glowEnabled = not glowEnabled
+	disc.Transparency = glowEnabled and 0.2 or 1
+end)
+
+-- Update position
+RunService.RenderStepped:Connect(function()
+	if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+		local hrp = LocalPlayer.Character.HumanoidRootPart
+		local rayOrigin = hrp.Position
+		local rayDirection = Vector3.new(0, -10, 0)
+
+		local raycastParams = RaycastParams.new()
+		raycastParams.FilterDescendantsInstances = {LocalPlayer.Character}
+		raycastParams.FilterType = Enum.RaycastFilterType.Blacklist
+
+		local result = workspace:Raycast(rayOrigin, rayDirection, raycastParams)
+
+		if result and glowEnabled then
+			disc.Position = Vector3.new(result.Position.X, result.Position.Y + 0.05, result.Position.Z)
+		elseif glowEnabled then
+			-- Fallback: place slightly below player
+			disc.Position = hrp.Position - Vector3.new(0, hrp.Size.Y/2 + 0.05, 0)
+		end
+	end
+end)
